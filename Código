@@ -1,0 +1,465 @@
+#include <iostream>
+#include <iomanip>
+#include <string.h>
+#include <windows.h>
+using namespace std;
+
+struct Produto {
+    int codigo;
+    char nome[40];
+    double preco;
+};
+
+struct ItemNo {
+    Produto prod;
+    int qtd;
+    ItemNo *prox;
+};
+
+struct PilhaItens {
+    ItemNo *topo;
+    int tam;
+};
+
+struct ClienteNo {
+    int senha;
+    char Prioridade;
+    ClienteNo *prox;
+};
+
+struct FilaClientes {
+    ClienteNo *inicio;
+    ClienteNo *fim;
+    int tam;
+};
+
+void IniciarFila(FilaClientes *f){
+	f->inicio = NULL;
+	f->fim = NULL;
+	f->tam = 0;
+}
+
+void IniciarPilha(PilhaItens *p){
+	p->topo = NULL;
+	p->tam = 0;
+}
+
+ClienteNo* EnfileirarPrioridade(FilaClientes *f, char p){
+	ClienteNo* novo = (ClienteNo*) malloc(sizeof(ClienteNo));
+	ClienteNo *aux = f->inicio;
+	novo->Prioridade = p;
+	if(f->inicio == NULL){
+		novo->senha = 1;
+		novo->prox = f->inicio;
+		f->inicio = novo;
+		f->fim = f->inicio;
+	}
+	else{
+		if(p == 'N'){
+			if(f->fim->Prioridade == 'P'){
+				novo->senha = 1;
+			}
+			else{
+				novo->senha = f->fim->senha +1;
+			}	
+			f->fim->prox = novo;
+			f->fim = novo;
+			novo->prox = NULL;
+		}
+		else{ 
+			if(f->inicio->Prioridade == 'N'){
+				novo->senha = 1;
+				novo->prox = f->inicio;
+				f->inicio = novo;
+				
+			}
+			else{
+			while(aux->prox != NULL && aux->prox->Prioridade == 'P'){
+				aux = aux->prox;
+			}
+			novo->senha = aux->senha + 1;
+			novo->prox = aux->prox;
+			aux->prox = novo;
+				}
+		}
+	
+	}
+	f->tam++;
+	return novo;
+}
+
+ClienteNo *Desenfileirar(FilaClientes *f){
+	ClienteNo *aux = NULL;
+	if(f->inicio != NULL){
+		aux = f->inicio;
+		if(f->inicio == f->fim){
+			f->inicio = NULL;
+			f->fim = NULL;	
+		}
+		else{
+			f->inicio = f->inicio->prox;
+		}
+		f->tam--;
+	}
+	
+	return aux;
+}
+
+void Cadastro(FilaClientes *f){
+	char op;
+	ClienteNo *aux;
+	cout << "Escolha a sua senha\n";
+	cout << "P - Prioridade		N - Normal\n";
+	cin >> op;
+	switch(op){
+		case 'N':
+			aux = EnfileirarPrioridade(f, 'N');
+			cout << "Sua senha é: " << aux->senha << "\n";
+			break;
+		case 'P':
+			aux = EnfileirarPrioridade(f, 'P');
+			cout << "Sua senha é: " << aux->senha << "\n";
+			break;
+		default:
+			cout << "Resposta inválida!\n";
+	}
+}
+
+void LimparPilha(PilhaItens *p){
+    while(p->topo != NULL){
+        ItemNo *aux = p->topo;
+        p->topo = p->topo->prox;
+        free(aux);
+    }
+    p->tam = 0;
+}
+
+
+void Imprimir(FilaClientes f){
+	ClienteNo* aux = f.inicio;
+	for(aux; aux != NULL; aux = aux->prox){
+		cout << aux->Prioridade << " - " << aux->senha << "\n";
+	}
+}
+
+double Calc(ItemNo *novo){
+	double res = 0;
+	if(novo != NULL){
+		res += novo->prod.preco * novo->qtd + Calc(novo->prox);
+	}
+	return res;
+}
+
+double Desconto(double res){
+	double desc;
+	cout << "Tem cupom de desconto?\n";
+	cout << "S - sim 	N - não\n";
+	char op;
+	cin >> op;
+	switch(op){
+		case 'S':
+			cout << "Quantos porcento de desconto?\n";
+			cin >> desc;
+			res = res - (res * desc / 100.0);
+			cout << "Desconto aplicado!\n";
+			break;
+		case 'N':
+			cout << "faz o L haha\n";
+			break;
+		default:
+			cout << "Resposta inválida!\n";
+			break;
+	}
+	return res;
+}
+
+void Empilhar(PilhaItens *p, int codigo, const char *nome, double preco, int quant){
+	ItemNo *novo = (ItemNo*) malloc(sizeof(ItemNo));
+	if(novo!= NULL){
+		novo->prod.codigo = codigo;
+		strcpy(novo->prod.nome, nome);
+		novo->prod.preco = preco;
+		novo->qtd = quant;
+		novo->prox = p->topo;
+		p->topo = novo;
+		p->tam++;
+	}
+}
+
+void Desempilhar(PilhaItens *p){
+	if(p->topo != NULL){
+		ItemNo *aux = p->topo;
+		p->topo = p->topo->prox;
+		p->tam--;
+		free(aux);
+		cout << "Item removido com sucesso!\n";
+	}
+	else{
+		cout << "Nenhum item para ser removido!\n";
+	}
+}
+
+void EscolherItens(PilhaItens *p){
+	int op;
+	do{
+		int quant;
+		cout << "Escolha os itens que deseja comprar\n";
+		cout << "[1] - Coca-Cola 2L R$10.00\n";
+		cout << "[2] - Fanta Uva 2L R$8.00\n";
+		cout << "[3] - Guaraná Antártica 2L R$7.50\n";
+		cout << "[4] - 1KG de Arroz R$5.00\n";
+		cout << "[5] - 1KG de Feijão R$8.50\n";
+		cout << "[6] - 1KG de Picanha R$67.67\n";
+		cout << "[7] - 1KG de Filé Mignon R$80.99\n";
+		cout << "[8] - Cancelar Último Item\n";
+		cout << "[0] - Terminei de escolher os itens\n";
+		cout << "Opção: ";
+		cin >> op;
+		
+		switch(op){
+			case 1:
+				cout << "Insira a quantidade: ";
+				cin >> quant;
+				if(quant > 0){
+					Empilhar(p, 1, "Coca-Cola", 10.0, quant);
+				}
+				else{
+					cout << "Quantidade Inválida!\n";
+				}
+				system("pause");
+				system("cls");
+				break;
+			case 2:
+				cout << "Insira a quantidade: ";
+				cin >> quant;
+				if(quant > 0){
+					Empilhar(p, 2, "Fanta Uva", 8.0, quant);
+				}
+				else{
+					cout << "Quantidade Inválida!\n";
+				}
+				system("pause");
+				system("cls");
+				break;
+			case 3:
+				cout << "Insira a quantidade: ";
+				cin >> quant;
+				if(quant > 0){
+					Empilhar(p, 3, "Guaraná Antártica", 7.5, quant);
+				}
+				else{
+					cout << "Quantidade Inválida!\n";
+				}
+				system("pause");
+				system("cls");
+				break;
+			case 4:
+				cout << "Insira a quantidade: ";
+				cin >> quant;
+				if(quant > 0){
+					Empilhar(p, 4, "1KG de Arroz", 5.0, quant);
+				}
+				else{
+					cout << "Quantidade Inválida!\n";
+				}
+				system("pause");
+				system("cls");
+				break;
+			case 5:
+				cout << "Insira a quantidade: ";
+				cin >> quant;
+				if(quant > 0){
+					Empilhar(p, 5, "1KG de Feijão", 8.5, quant);
+				}
+				else{
+					cout << "Quantidade Inválida!\n";
+				}
+				system("pause");
+				system("cls");
+				break;
+			case 6:
+				cout << "Insira a quantidade: ";
+				cin >> quant;
+				if(quant > 0){
+					Empilhar(p, 6, "1KG de Picanha", 67.67, quant);
+				}
+				else{
+					cout << "Quantidade Inválida!\n";
+				}
+				system("pause");
+				system("cls");
+				break;
+			case 7:
+				cout << "Insira a quantidade: ";
+				cin >> quant;
+				if(quant > 0){
+					Empilhar(p, 7, "1KG de Filé Mignon", 80.99, quant);
+				}
+				else{
+					cout << "Quantidade Inválida!\n";
+				}
+				system("pause");
+				system("cls");
+				break;
+			case 8:
+				cout << "Tem certeza que deseja remover?\n";
+				cout << "S - Sim	N - Não\n";
+				char esc;
+				cin >> esc;
+				switch(esc){
+					case 'S':
+						Desempilhar(p);
+						break;
+					case 'N':
+						break;
+					default:
+						cout << "Escolha inválida!\n";
+						break;
+				}
+				system("pause");
+				system("cls");
+				break;
+			case 0:
+				break;
+			default:
+				cout << "Opção Inválida!";
+				break;
+			}
+	}while(op != 0);
+}
+
+void FormaDePagamento(double res){
+	int op;
+	double dinheiro, troco = -1;
+	
+	cout << "Qual será a forma de pagamento?\n";
+	cout << "[1] - Dinheiro\n";
+	cout << "[2] - Pix\n";
+	cout << "[3] - Cartão de Crédito\n";
+	cout << "[4] - Cartão de Débito\n";	
+	cin >> op;
+	switch(op){
+		case 1:
+			do{
+				cout << "Insira o valor em dinheiro: ";
+				cin >> dinheiro;
+				troco = dinheiro - res;
+				if(troco < 0){
+					cout << "Pobre imundo\n";
+				}
+				else{
+					cout << "Valor Aceito!\n";
+					cout << "Seu troco é de R$" << troco << "\n";
+				}
+			system("pause");
+			system("cls");
+			}while(troco < 0);
+			break;
+		case 2:
+			cout << "Chave pix: pixdoguto@gmail.com\n";
+			system("pause");
+			cout << "Pix aceito!\n";
+			system("pause");
+			system("cls");
+			break;
+		case 3:
+			cout << "Insira ou aproxime o seu cartão\n";
+			system("pause");
+			cout << "Compra aceita!\n";
+			system("pause");
+			system("cls");
+			break;
+		case 4:
+			cout << "Insira ou aproxime o seu cartão\n";
+			system("pause");
+			cout << "Compra aceita!\n";
+			system("pause");
+			system("cls");
+			break;
+	}
+}
+
+void AtenderCliente(PilhaItens *p){
+	double res;
+	EscolherItens(p);
+	res = Calc(p->topo);
+	res = Desconto(res);
+	cout << fixed << setprecision(2) << "Sua compra deu R$" << res << "\n";
+	FormaDePagamento(res);
+	LimparPilha(p);
+}
+
+void Menu(FilaClientes *f, PilhaItens *p){
+	int op;
+	ClienteNo *aux;
+	do{	
+		cout << "[1] - Cadastrar Senha\n";
+		cout << "[2] - Chamar Senha\n";
+		cout << "[3] - Senhas Esperando\n";
+		cout << "[0] - Sair\n";
+		cout << "Opcao: ";
+		cin >> op;
+		switch(op){
+		case 1:
+			Cadastro(f);
+			system("pause");
+			system("cls");
+			break;
+		case 2:
+			if(f->inicio != NULL){
+				aux = Desenfileirar(f);
+				cout << "Chamando a senha " << aux->senha << aux->Prioridade << "\n";
+				system("pause");
+				system("cls");
+				AtenderCliente(p);
+				free(aux);
+			}
+			else{
+				cout << "Não tem senhas pendentes\n";
+			}
+			system("pause");
+			system("cls");
+			break;
+		case 3:
+			Imprimir(*f);
+			system("pause");
+			system("cls");
+			break;
+		case 0:
+			cout << "Obrigado por fazer compras conosco!";
+			while (f->inicio != NULL) {
+  				  ClienteNo *restante = Desenfileirar(f);
+  				  free(restante);
+				}
+			break;
+		default:
+			cout << "Opção invalida!\n";
+			system("pause");
+			system("cls");
+	}
+	}while(op != 0);
+	
+	
+}
+
+void ImprimirPilha(PilhaItens p){
+	ItemNo *aux = p.topo;
+	for(aux; aux != NULL; aux = aux->prox){
+		cout << aux->prod.nome << "\n";
+		cout << aux->prod.preco << "\n";
+	}
+}
+
+int main(){
+	SetConsoleOutputCP(CP_UTF8);
+    SetConsoleCP(CP_UTF8);
+	FilaClientes f;
+	IniciarFila(&f);
+	PilhaItens p;
+	IniciarPilha(&p);
+	
+	Menu(&f, &p);
+
+
+	return 0;
+}
